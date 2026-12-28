@@ -243,3 +243,48 @@ The metrics below are exposed to Prometheus via the `/metrics` endpoint.
 Railway is a singular platform to deploy your infrastructure stack. Railway will host your infrastructure so you don't have to deal with configuration, while allowing you to vertically and horizontally scale it.
 
 By deploying Railway Prometheus Exporter on Railway, you are one step closer to supporting a complete full-stack application with minimal burden. Host your servers, databases, AI agents, and more on Railway.
+
+## Security checks
+
+Run `qlty config validate` and `qlty check --all` from the repository root
+with the [Qlty CLI](https://docs.qlty.sh/) installed. A full scan includes
+unchanged Go code when only dependency files change.
+
+- Semgrep uses the local rules in `.semgrep.yaml` for TLS verification and
+  accidental disclosure of the Railway API key.
+- Trivy and OSV-Scanner check dependencies. Checkov and Hadolint inspect
+  the Dockerfile. Actionlint and zizmor check GitHub Actions workflows.
+- Gitleaks and TruffleHog check for secrets. TruffleHog can contact providers
+  to verify suspected credentials. Keep real credentials out of test fixtures.
+
+Run `govulncheck ./...` separately with the
+[Go vulnerability scanner](https://go.dev/doc/security/vuln/) installed.
+Use `trivy image railway-prometheus-exporter` after building the image to
+check the packaged binary as well.
+
+## Automated checks and images
+
+Merge the exporter tests and health check before enabling these workflows.
+Enable GitHub Actions on the fork and require **Exporter checks** on
+`main` with up-to-date branches. This aggregate check requires both Go
+versions, both container architectures and the security job. Scheduled CI
+repeats the checks daily without publishing. The test suite uses a local
+Railway fixture and needs no production token.
+
+CI runs the repository's Qlty configuration independently of Qlty Cloud.
+High severity findings and scanner execution errors fail CI. To send coverage
+on pushes to main, connect the repository to Qlty Cloud, set the Actions
+secret `QLTY_COVERAGE_TOKEN` and set the variable `QLTY_COVERAGE` to `true`.
+
+After checks pass on a push to main, the publish job uses the GitHub Actions
+token to write a multi-platform image with an SBOM and provenance to
+`ghcr.io/chrismeller/railway-prometheus-exporter:sha-<full commit SHA>`.
+It pulls and smoke-tests each architecture by digest before promoting the
+index to `latest`. To roll back, deploy an earlier commit tag. For anonymous
+pulls, set the package visibility to public in GitHub Packages.
+
+For an optional nightly check against real services, set the repository
+variable `RAILWAY_LIVE_CHECK=true` and Actions secrets `RAILWAY_API_KEY` and
+`ENVIRONMENT_TARGETS`. Use a dedicated token and a target with active services.
+This check runs only on the daily schedule. It requires at least one service
+sample and never receives credentials on pull requests.
