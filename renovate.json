@@ -56,6 +56,11 @@
       "automerge": false
     },
     {
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["go"],
+      "automerge": false
+    },
+    {
       "description": "Review changes to the minimum Go version and toolchain",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["golang", "toolchain"],
