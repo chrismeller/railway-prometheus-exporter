@@ -282,3 +282,9 @@ token to write a multi-platform image with an SBOM and provenance to
 It pulls and smoke-tests each architecture by digest before promoting the
 index to `latest`. To roll back, deploy an earlier commit tag. For anonymous
 pulls, set the package visibility to public in GitHub Packages.
+
+For an optional nightly check against real services, set the repository
+variable `RAILWAY_LIVE_CHECK=true` and Actions secrets `RAILWAY_API_KEY` and
+`ENVIRONMENT_TARGETS`. Use a dedicated token and a target with active services.
+This check runs only on the daily schedule. It requires at least one service
+sample and never receives credentials on pull requests.

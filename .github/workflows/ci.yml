@@ -110,3 +110,26 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/publish.yml
+
+  live:
+    name: Nightly Railway scrape
+    if: github.event_name == 'schedule' && vars.RAILWAY_LIVE_CHECK == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t exporter:nightly .
+      - name: Check that a monitored environment returns a sample
+        env:
+          RAILWAY_API_KEY: ${{ secrets.RAILWAY_API_KEY }}
+          ENVIRONMENT_TARGETS: ${{ secrets.ENVIRONMENT_TARGETS }}
+        run: |
+          : "${RAILWAY_API_KEY:?missing token}" "${ENVIRONMENT_TARGETS:?missing targets}"
+          docker run -d --name nightly --read-only -p 127.0.0.1:9090:9090 \
+            -e RAILWAY_API_KEY -e ENVIRONMENT_TARGETS exporter:nightly
+          trap 'docker rm -f nightly' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-max-time 120 \
+            --max-time 20 http://127.0.0.1:9090/metrics -o "$RUNNER_TEMP/metrics"
+          grep -q '^railway_service_' "$RUNNER_TEMP/metrics"
