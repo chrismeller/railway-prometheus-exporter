@@ -55,13 +55,34 @@ The exporter collects:
 
 Just deploy this using the Railway Template!
 
+### Run with Docker
+
+Building from source requires Go 1.26 or newer. The Dockerfile includes Go 1.27.
+
+Set `RAILWAY_API_KEY` and `ENVIRONMENT_TARGETS` in a local `.env` file using the
+format below. Docker passes them to the container at runtime.
+
+```sh
+docker build -t railway-prometheus-exporter .
+docker run -d --name railway-exporter --env-file .env -p 127.0.0.1:9090:9090 railway-prometheus-exporter
+curl -fsS http://127.0.0.1:9090/health
+curl -fsS http://127.0.0.1:9090/metrics
+```
+
+The exporter warms its cache before listening. If you set `PORT`, change the
+container port (the last number in the mapping) to match.
+
+If your build network uses a private certificate authority, pass a trusted
+PEM bundle with `docker build --secret id=ca,src=/path/to/bundle.pem -t railway-prometheus-exporter .`.
+Only the dependency download uses this bundle.
+
 ### Environment Variables
 
 | Variable | Description | Default | Required |
 |----------|-------------|---------|----------|
 | `RAILWAY_API_KEY` | Your Railway API token | - | Yes |
 | `ENVIRONMENT_TARGETS` | Project-environment pairs in format `projectId:environmentId,projectId:environmentId` | - | Yes |
-| `PORT` | HTTP server port for metrics endpoint | - | Yes |
+| `PORT` | HTTP server port for metrics endpoint | `9090` | No |
 | `DEBUG` | Enable debug logging (true/false) | `false` | No |
 | `ENABLE_CACHE`  | Enable/disable caching (true/false) | `true` | No |
 | `METRICS_CACHE_TTL` | Seconds to cache metric values | `30` | No |
