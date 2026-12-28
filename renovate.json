@@ -3,6 +3,7 @@
   "extends": ["local>chrismeller/renovate-config"],
   "forkProcessing": "enabled",
   "baseBranchPatterns": ["main"],
+  "ignorePaths": ["**/vendor/**", "**/node_modules/**", "**/testdata/**"],
   "postUpdateOptions": ["gomodTidy"],
   "rebaseWhen": "behind-base-branch",
   "automerge": false,
