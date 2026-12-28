@@ -18,7 +18,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout "$tmp/key.pem" -out "$tmp/cert
   -subj /CN=backboard.railway.com -addext subjectAltName=DNS:backboard.railway.com -days 1 2>/dev/null
 chmod 644 "$tmp/cert.pem"
 docker run -d --name "$mock" --network "$network" --network-alias backboard.railway.com \
-  -v "$tmp:/mock:ro" -w /mock python:3.13-alpine python mock.py
+  -v "$tmp:/mock:ro" -w /mock python:3.15-alpine python mock.py
 [[ $(docker image inspect -f '{{.Config.User}}' "$image") == 65532:65532 ]]
 if docker run --rm --network none "$image" >"$tmp/error" 2>&1; then exit 1; fi
 grep -q RAILWAY_API_KEY "$tmp/error"
