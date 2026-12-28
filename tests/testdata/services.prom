@@ -1,0 +1,24 @@
+# HELP railway_service_cpu_limit Configured CPU limit for the Railway service
+# TYPE railway_service_cpu_limit gauge
+railway_service_cpu_limit{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 2
+# HELP railway_service_cpu_usage Current CPU usage of the Railway service
+# TYPE railway_service_cpu_usage gauge
+railway_service_cpu_usage{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 0.5
+# HELP railway_service_cpu_utilization CPU utilization percentage of the Railway service (0-1)
+# TYPE railway_service_cpu_utilization gauge
+railway_service_cpu_utilization{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 0.25
+# HELP railway_service_memory_limit_gb Configured memory limit for the Railway service in gigabytes
+# TYPE railway_service_memory_limit_gb gauge
+railway_service_memory_limit_gb{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 2
+# HELP railway_service_memory_usage_gb Current memory usage of the Railway service in gigabytes
+# TYPE railway_service_memory_usage_gb gauge
+railway_service_memory_usage_gb{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 1
+# HELP railway_service_memory_utilization Memory utilization percentage of the Railway service (0-1)
+# TYPE railway_service_memory_utilization gauge
+railway_service_memory_utilization{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 0.5
+# HELP railway_service_network_rx_gb_total Total network received data for the Railway service in gigabytes
+# TYPE railway_service_network_rx_gb_total counter
+railway_service_network_rx_gb_total{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 3
+# HELP railway_service_network_tx_gb_total Total network transmitted data for the Railway service in gigabytes
+# TYPE railway_service_network_tx_gb_total counter
+railway_service_network_tx_gb_total{environment_id="e",environment_name="prod",project_name="example",service_id="s",service_name="backend"} 4

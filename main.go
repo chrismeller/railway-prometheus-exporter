@@ -49,6 +49,19 @@ func main() {
 		os.Exit(1)
 	}
 
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		client := http.Client{Timeout: 2 * time.Second, Transport: &http.Transport{}}
+		resp, err := client.Get("http://127.0.0.1:" + cfg.Port + "/health")
+		if err != nil {
+			os.Exit(1)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusOK {
+			os.Exit(1)
+		}
+		return
+	}
+
 	logger.Stdout.Info("Starting Railway Prometheus Exporter",
 		"port", cfg.Port,
 		"target_count", len(cfg.Targets),

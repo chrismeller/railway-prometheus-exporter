@@ -1,0 +1,4 @@
+railway_service_memory_limit_gb metric names should not contain abbreviated units
+railway_service_memory_usage_gb metric names should not contain abbreviated units
+railway_service_network_rx_gb_total metric names should not contain abbreviated units
+railway_service_network_tx_gb_total metric names should not contain abbreviated units
