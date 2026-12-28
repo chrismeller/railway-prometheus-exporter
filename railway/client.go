@@ -19,9 +19,9 @@ const (
 
 // CacheTTLConfig holds cache TTL configuration
 type CacheTTLConfig struct {
-	MetricsTTL    time.Duration
-	DiscoveryTTL  time.Duration
-	EnableCache   bool
+	MetricsTTL   time.Duration
+	DiscoveryTTL time.Duration
+	EnableCache  bool
 }
 
 // RetryConfig holds retry configuration
@@ -32,6 +32,7 @@ type RetryConfig struct {
 
 // Client is a Railway GraphQL API client
 type Client struct {
+	endpoint    string
 	apiKey      string
 	httpClient  *http.Client
 	cache       *cache.Cache
@@ -44,7 +45,8 @@ type Client struct {
 // NewClient creates a new Railway API client without caching
 func NewClient(apiKey string) *Client {
 	return &Client{
-		apiKey: apiKey,
+		endpoint: railwayAPIURL,
+		apiKey:   apiKey,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -63,7 +65,8 @@ func NewClient(apiKey string) *Client {
 // NewClientWithCache creates a new Railway API client with cache support
 func NewClientWithCache(apiKey string, cacheInstance *cache.Cache, cacheTTLs CacheTTLConfig, retryConfig RetryConfig) *Client {
 	return &Client{
-		apiKey: apiKey,
+		endpoint: railwayAPIURL,
+		apiKey:   apiKey,
 		httpClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
@@ -152,7 +155,7 @@ func (c *Client) executeQuery(query string, variables map[string]interface{}, re
 			backoff *= 2 // Exponential backoff
 		}
 
-		req, err := http.NewRequest("POST", railwayAPIURL, bytes.NewBuffer(jsonBody))
+		req, err := http.NewRequest("POST", c.endpoint, bytes.NewBuffer(jsonBody))
 		if err != nil {
 			return fmt.Errorf("failed to create request: %w", err)
 		}
