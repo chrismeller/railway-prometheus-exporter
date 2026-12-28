@@ -128,6 +128,23 @@ scrape_configs:
       - targets: ['railway-prometheus-exporter.railway.internal:9090']
 ```
 
+### Import the Grafana dashboard
+
+[Railway · Service overview](dashboards/railway.json) shows CPU and memory
+usage against limits, network samples, and exporter health. It refreshes
+every 30 seconds and opens on the last 15 minutes.
+
+1. Download the [dashboard JSON](dashboards/railway.json) using **Download raw file** on GitHub.
+2. In Grafana, open **Dashboards → New → Import** and upload the JSON.
+3. Select the Prometheus data source that receives the exporter metrics
+   (including VictoriaMetrics configured as Prometheus) and click **Import**.
+4. Use **Job** to select the scrape job, then filter by project, environment
+   or service. The exporter health panels cover the whole selected job.
+
+If the job list is empty, query `railway_exporter_last_scrape_duration_seconds`
+in Grafana Explore using the same data source. The dashboard discovers jobs
+from that metric. Importing the dashboard does not create alerts.
+
 ### Integration with Grafana Stack
 
 This exporter works seamlessly with another one of my projects, the [Railway Grafana Stack template](https://github.com/MykalMachon/railway-grafana-stack):
@@ -137,7 +154,7 @@ This exporter works seamlessly with another one of my projects, the [Railway Gra
 3. **Configure Prometheus** in the Grafana Stack to scrape this exporter:
    - Add the scrape configuration above to Prometheus
    - Use the internal Railway URL for the target
-4. **Create Grafana dashboards** using the exported metrics
+4. [Import the Grafana dashboard](#import-the-grafana-dashboard)
 5. **Set up alerts** in Prometheus/Grafana for resource thresholds
 
 The metrics will automatically appear in Grafana's Explore view and can be used to build custom dashboards for monitoring your Railway services.
