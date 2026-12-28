@@ -1,0 +1,112 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go ${{ matrix.go }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26.x', '1.27.x']
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: |
+          go mod verify
+          go mod tidy -diff
+          go vet ./...
+          go test -race -shuffle=on -coverpkg=./... -coverprofile=coverage.out ./...
+      - name: Upload coverage when Qlty Cloud is configured
+        if: github.event_name == 'push' && matrix.go == '1.27.x' && vars.QLTY_COVERAGE == 'true'
+        uses: qltysh/qlty-action/coverage@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+        with:
+          files: coverage.out
+          token: ${{ secrets.QLTY_COVERAGE_TOKEN }}
+          strip-prefix: github.com/mykalmachon/railway-prometheus-exporter/
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - uses: qltysh/qlty-action/install@56bee2d751c94b7bd8de22f64c9b5f398048e13f # v2.8.1
+      - name: Check the entire tree with the repository configuration
+        run: |
+          qlty config validate --no-cloud-config
+          qlty check --all --no-cloud-config --fail-level=high
+
+  image:
+    name: Image ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install promtool from the Prometheus image
+        run: |
+          container=$(docker create prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c)
+          docker cp "$container:/bin/promtool" "$RUNNER_TEMP/promtool"
+          docker rm "$container"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: |
+          promtool --version
+          docker build -t exporter:test .
+          tests/smoke.sh exporter:test
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: exporter:test
+          severity: HIGH,CRITICAL
+          scanners: vuln,secret
+          exit-code: '1'
+          cache: false
+
+  required:
+    name: Exporter checks
+    if: always()
+    needs: [go, security, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every test and scan
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'chrismeller/railway-prometheus-exporter'
+    needs: required
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml

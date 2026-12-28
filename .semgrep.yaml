@@ -1,0 +1,28 @@
+rules:
+  - id: exporter-tls-verification
+    languages: [go]
+    severity: ERROR
+    message: Keep certificate verification enabled for outbound HTTPS requests.
+    pattern-either:
+      - pattern: "tls.Config{..., InsecureSkipVerify: true, ...}"
+      - pattern: $CONFIG.InsecureSkipVerify = true
+
+  - id: exporter-token-disclosure
+    languages: [go]
+    severity: ERROR
+    message: Keep the Railway API token out of log messages and HTTP responses.
+    mode: taint
+    pattern-sources:
+      - pattern: $CFG.RailwayApiKey
+      - pattern: $CLIENT.apiKey
+      - pattern: os.Getenv("RAILWAY_API_KEY")
+    pattern-sinks:
+      - pattern: $LOG.Info(...)
+      - pattern: $LOG.Debug(...)
+      - pattern: $LOG.Warn(...)
+      - pattern: $LOG.Error(...)
+      - pattern: log.Printf(...)
+      - pattern: fmt.Println(...)
+      - pattern: fmt.Fprintf(...)
+      - pattern: http.Error(...)
+      - pattern: json.NewEncoder(...).Encode(...)
