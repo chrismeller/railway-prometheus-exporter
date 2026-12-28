@@ -1,0 +1,18 @@
+services:
+  railway-prometheus-exporter:
+    image: ghcr.io/chrismeller/railway-prometheus-exporter:latest
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:${PORT:-9090}:${PORT:-9090}"
+    environment:
+      RAILWAY_API_KEY: "${RAILWAY_API_KEY:?Set RAILWAY_API_KEY in .env}"
+      ENVIRONMENT_TARGETS: "${ENVIRONMENT_TARGETS:?Set ENVIRONMENT_TARGETS in .env to projectId:environmentId pairs}"
+      PORT: "${PORT:-9090}"
+      DEBUG: "${DEBUG:-false}"
+      ENABLE_CACHE: "${ENABLE_CACHE:-true}"
+      METRICS_CACHE_TTL: "${METRICS_CACHE_TTL:-30}"
+      DISCOVERY_CACHE_TTL: "${DISCOVERY_CACHE_TTL:-300}"
+      CACHE_MAX_SIZE: "${CACHE_MAX_SIZE:-10000}"
+      MAX_RETRIES: "${MAX_RETRIES:-3}"
+      INITIAL_BACKOFF_MS: "${INITIAL_BACKOFF_MS:-100}"
